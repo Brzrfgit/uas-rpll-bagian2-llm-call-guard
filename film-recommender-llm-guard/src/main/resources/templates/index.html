@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<title>AI Film Recommender</title>
+	<style>
+		:root { color-scheme: light; font-family: system-ui, -apple-system, sans-serif; color: #1f2328; background: #f6f8fa; }
+		body { max-width: 920px; margin: 0 auto; padding: 2rem 1rem 3rem; line-height: 1.5; }
+		header, section, form.card, details.card { background: #fff; border: 1px solid #d0d7de; border-radius: 12px; padding: 1.35rem; margin-bottom: 1.1rem; box-shadow: 0 1px 2px rgba(31, 35, 40, .04); }
+		h1, h2, h3 { margin-top: 0; }
+		label { display: block; font-weight: 600; margin: 1rem 0 .35rem; }
+		select, textarea, input[type="text"], input[type="number"] { box-sizing: border-box; width: 100%; padding: .65rem .75rem; border: 1px solid #8c959f; border-radius: 8px; font: inherit; background: #fff; }
+		button { margin-top: 1rem; padding: .65rem 1.15rem; border: 0; border-radius: 8px; color: #fff; background: #0969da; font: inherit; font-weight: 600; cursor: pointer; }
+		button:hover { background: #0550ae; }
+		button:disabled { opacity: .65; cursor: wait; }
+		button.secondary { margin-top: .5rem; padding: .4rem .8rem; font-size: .9rem; background: #1f883d; }
+		button.secondary:hover { background: #1a7f37; }
+		.mode-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: .75rem; margin-top: .5rem; }
+		.mode-option { display: flex; gap: .65rem; align-items: flex-start; border: 1px solid #d0d7de; border-radius: 10px; padding: .8rem .9rem; margin: 0; font-weight: 400; cursor: pointer; background: #f8fafc; }
+		.mode-option:has(input:checked) { border-color: #0969da; background: #ddf4ff; }
+		.mode-option input { margin-top: .25rem; }
+		.mode-title { display: block; font-weight: 700; color: #1f2328; }
+		.mode-desc { display: block; font-size: .88rem; color: #57606a; margin-top: .15rem; }
+		.badge { display: inline-block; padding: .18rem .55rem; border-radius: 999px; font-size: .8rem; font-weight: 600; background: #eaeef2; color: #24292f; }
+		.badge.success { background: #dafbe1; color: #1a7f37; }
+		.badge.ai { background: #ddf4ff; color: #0969da; }
+		.notice { padding: .8rem 1rem; border-radius: 8px; margin-bottom: 1rem; background: #dafbe1; border: 1px solid #4ac26b; color: #116329; font-weight: 500; }
+		.error { color: #b42318; font-weight: 500; }
+		.film { border-top: 1px solid #d8dee4; padding-top: 1rem; margin-top: 1rem; }
+		.film-header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: .5rem; }
+		.muted { color: #57606a; font-size: .92rem; }
+		.inline-form { display: inline; margin: 0; padding: 0; border: 0; background: transparent; }
+		.grid-2 { display: grid; grid-template-columns: 2fr 1fr; gap: .75rem; }
+		.catalog-list { max-height: 280px; overflow-y: auto; border: 1px solid #d8dee4; border-radius: 8px; padding: .5rem .85rem; margin-top: .75rem; background: #fbfcfd; }
+		.catalog-row { padding: .5rem 0; border-bottom: 1px solid #eaeef2; font-size: .93rem; }
+		.catalog-row:last-child { border-bottom: 0; }
+		details summary { font-weight: 700; font-size: 1.05rem; cursor: pointer; }
+	</style>
+</head>
+<body>
+<header>
+	<h1>AI Film Recommender</h1>
+	<p class="muted">
+		Switch between <strong>Curated Catalog</strong> (verified local database only) and
+		<strong>AI Global Discovery</strong> (find any real film in the world by plot or mood and save it to your catalog).
+	</p>
+</header>
+
+<main>
+	<div class="notice" role="status" th:if="${catalogNotice != null}" th:text="${catalogNotice}">Saved to catalog.</div>
+	<p class="error" role="alert" th:if="${catalogError != null}" th:text="${catalogError}">Could not save film.</p>
+
+	<form class="card" id="recommend-form" th:action="@{/recommendations}" th:object="${recommendationForm}" method="post">
+		<h2>Find a film</h2>
+
+		<label>Search mode</label>
+		<div class="mode-grid">
+			<label class="mode-option">
+				<input type="radio" th:field="*{mode}" value="CATALOG">
+				<span>
+					<span class="mode-title">Curated Catalog</span>
+					<span class="mode-desc">Recommends strictly from the <span th:text="${#lists.size(catalogMovies)}">35</span> films stored in Hibernate DB.</span>
+				</span>
+			</label>
+			<label class="mode-option">
+				<input type="radio" th:field="*{mode}" value="DISCOVERY">
+				<span>
+					<span class="mode-title">AI Global Discovery</span>
+					<span class="mode-desc">Finds any real film worldwide from plot clues (e.g. Viking &amp; dragon) + 1-click Save to Catalog.</span>
+				</span>
+			</label>
+		</div>
+
+		<label for="genre">Genre</label>
+		<select id="genre" th:field="*{genre}" required>
+			<option value="">Choose a genre</option>
+			<option th:each="genre : ${genres}" th:value="${genre}" th:text="${genre}">Mystery</option>
+		</select>
+		<p class="error" role="alert" th:if="${#fields.hasErrors('genre')}" th:errors="*{genre}">Choose a genre.</p>
+
+		<label for="preferences">What kind of film or plot are you looking for?</label>
+		<textarea id="preferences" th:field="*{preferences}" rows="4" maxlength="300" required
+				placeholder="For example: son of a viking befriends a dragon, or a clever mystery with surprising twists"></textarea>
+		<p class="error" role="alert" th:if="${#fields.hasErrors('preferences')}" th:errors="*{preferences}">Enter your preference.</p>
+		<p class="muted"><span id="char-count">0</span> / 300 characters maximum.</p>
+
+		<button type="submit" id="submit-btn">Recommend films</button>
+	</form>
+
+	<section th:if="${recommendationOutcome != null}" aria-live="polite">
+		<div th:if="${recommendationOutcome.status.name() == 'SUCCESS'}">
+			<h2>Your recommendations <span class="badge">Curated Catalog</span></h2>
+			<article class="film" th:each="film : ${recommendationOutcome.recommendations}">
+				<h3 th:text="${film.title}">Film title</h3>
+				<p class="muted"><span th:text="${film.releaseYear}">2020</span> · <span th:text="${film.genre}">Mystery</span></p>
+				<p th:text="${film.reason}">Why this film matches.</p>
+			</article>
+		</div>
+		<div th:if="${recommendationOutcome.status.name() == 'NO_RESULTS'}">
+			<p th:text="${recommendationOutcome.message}">No matching films were found.</p>
+			<p class="muted">Tip: Looking for a specific movie not in the local catalog yet? Switch <strong>Search mode</strong> above to <strong>AI Global Discovery</strong>!</p>
+		</div>
+		<p class="error" th:if="${recommendationOutcome.status.name() == 'ERROR'}" th:text="${recommendationOutcome.message}">Recommendations are temporarily unavailable.</p>
+	</section>
+
+	<section th:if="${discoveryOutcome != null}" aria-live="polite">
+		<div th:if="${discoveryOutcome.status.name() == 'SUCCESS'}">
+			<div class="film-header">
+				<h2>AI Global Discovery results</h2>
+				<span class="badge ai">
+					<span th:text="${discoveryOutcome.modelName}">llama3.2:1b</span> ·
+					<span th:text="${discoveryOutcome.responseTimeMs}">1200</span> ms
+				</span>
+			</div>
+			<article class="film" th:each="film : ${discoveryOutcome.films}">
+				<div class="film-header">
+					<h3 th:text="${film.title}">How to Train Your Dragon</h3>
+					<span class="badge success" th:if="${film.inCatalog}">In Catalog ✓</span>
+				</div>
+				<p class="muted"><span th:text="${film.releaseYear}">2010</span> · <span th:text="${film.genre}">Animation</span></p>
+				<p><strong>Plot:</strong> <span th:text="${film.synopsis}">Synopsis.</span></p>
+				<p><strong>Why it matches:</strong> <span th:text="${film.reason}">Reason.</span></p>
+				<form class="inline-form" th:if="${!film.inCatalog and film.suggestionId != null}"
+						th:action="@{/catalog/from-discovery/{id}(id=${film.suggestionId})}" method="post">
+					<button type="submit" class="secondary">+ Add to Curated Catalog</button>
+				</form>
+			</article>
+		</div>
+		<p th:if="${discoveryOutcome.status.name() == 'NO_RESULTS'}" th:text="${discoveryOutcome.message}">No matching films were found.</p>
+		<p class="error" th:if="${discoveryOutcome.status.name() == 'ERROR'}" th:text="${discoveryOutcome.message}">AI film discovery is temporarily unavailable.</p>
+	</section>
+
+	<details class="card" th:attr="open=${openCatalogPanel != null and openCatalogPanel ? 'open' : null}">
+		<summary>Manage Curated Catalog (<span th:text="${#lists.size(catalogMovies)}">35</span> films in Hibernate DB)</summary>
+		<p class="muted">Browse all curated films currently available in Curated Catalog mode, or add a new film directly to the database.</p>
+
+		<div class="catalog-list">
+			<div class="catalog-row" th:each="movie : ${catalogMovies}">
+				<strong th:text="${movie.title}">Title</strong>
+				(<span th:text="${movie.releaseYear}">2010</span>) ·
+				<span class="badge" th:text="${movie.genre}">Genre</span>
+				<div class="muted" th:text="${movie.synopsis}">Synopsis</div>
+			</div>
+		</div>
+
+		<form th:action="@{/catalog/movies}" th:object="${catalogMovieForm}" method="post" style="margin-top: 1.25rem; border-top: 1px solid #d8dee4; padding-top: 1rem;">
+			<h3>Add a film to the catalog</h3>
+			<div class="grid-2">
+				<div>
+					<label for="catalog-title">Film title</label>
+					<input id="catalog-title" type="text" th:field="*{title}" maxlength="160" required placeholder="e.g. How to Train Your Dragon">
+					<p class="error" th:if="${#fields.hasErrors('title')}" th:errors="*{title}">Enter a title.</p>
+				</div>
+				<div>
+					<label for="catalog-year">Release year</label>
+					<input id="catalog-year" type="number" th:field="*{releaseYear}" min="1888" max="2035" required>
+					<p class="error" th:if="${#fields.hasErrors('releaseYear')}" th:errors="*{releaseYear}">Enter a year.</p>
+				</div>
+			</div>
+			<label for="catalog-genre">Genre</label>
+			<input id="catalog-genre" type="text" th:field="*{genre}" list="genre-options" maxlength="80" required placeholder="e.g. Animation">
+			<datalist id="genre-options">
+				<option th:each="g : ${genres}" th:value="${g}"></option>
+			</datalist>
+			<p class="error" th:if="${#fields.hasErrors('genre')}" th:errors="*{genre}">Enter a genre.</p>
+
+			<label for="catalog-synopsis">Synopsis</label>
+			<textarea id="catalog-synopsis" th:field="*{synopsis}" rows="2" maxlength="1200" required
+					placeholder="Short factual summary of the film's plot"></textarea>
+			<p class="error" th:if="${#fields.hasErrors('synopsis')}" th:errors="*{synopsis}">Enter a synopsis.</p>
+
+			<button type="submit" class="secondary">Save film to catalog</button>
+		</form>
+	</details>
+
+	<section th:if="${!#lists.isEmpty(discoveryHistory)}">
+		<h2>AI Global Discovery history</h2>
+		<article class="film" th:each="req : ${discoveryHistory}">
+			<div class="film-header">
+				<h3 th:text="${req.genre}">Animation</h3>
+				<span class="badge ai">
+					<span th:text="${req.modelName}">llama3.2:1b</span> ·
+					<span th:text="${req.responseTimeMs}">1200</span> ms
+				</span>
+			</div>
+			<p th:text="${req.queryText}">son of viking be friend with a dragon</p>
+			<p class="muted" th:text="${req.createdAt}">Requested at</p>
+			<ul>
+				<li th:each="item : ${req.suggestions}">
+					<strong th:text="${item.title}">How to Train Your Dragon</strong>
+					<span>(<span th:text="${item.releaseYear}">2010</span>) — </span>
+					<span th:text="${item.reason}">Reason</span>
+					<span class="badge success" th:if="${item.inCatalog}">In Catalog ✓</span>
+					<form class="inline-form" th:if="${!item.inCatalog}"
+							th:action="@{/catalog/from-discovery/{id}(id=${item.id})}" method="post">
+						<button type="submit" class="secondary" style="padding: .2rem .55rem; font-size: .8rem; margin-left: .35rem;">+ Add to Catalog</button>
+					</form>
+				</li>
+			</ul>
+		</article>
+	</section>
+
+	<section>
+		<h2>Recommendation history</h2>
+		<p class="muted" th:if="${#lists.isEmpty(history)}">Your saved recommendations will appear here.</p>
+		<article class="film" th:each="request : ${history}">
+			<h3 th:text="${request.genre}">Genre</h3>
+			<p th:text="${request.preferences}">Preference</p>
+			<p class="muted" th:text="${request.createdAt}">Requested at</p>
+			<ul>
+				<li th:each="item : ${request.items}">
+					<strong th:text="${item.movie.title}">Film title</strong>
+					<span>(<span th:text="${item.movie.releaseYear}">2020</span>)</span>
+					<span th:text="${item.reason}">Reason</span>
+				</li>
+			</ul>
+		</article>
+	</section>
+</main>
+
+<script>
+	(function () {
+		const pref = document.getElementById('preferences');
+		const counter = document.getElementById('char-count');
+		const form = document.getElementById('recommend-form');
+		const btn = document.getElementById('submit-btn');
+		if (pref && counter) {
+			const update = () => { counter.textContent = pref.value.length; };
+			pref.addEventListener('input', update);
+			update();
+		}
+		if (form && btn) {
+			form.addEventListener('submit', () => {
+				btn.disabled = true;
+				btn.textContent = 'Thinking with local AI...';
+			});
+		}
+	})();
+</script>
+</body>
+</html>

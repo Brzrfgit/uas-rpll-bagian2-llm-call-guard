@@ -1,0 +1,5 @@
+client,mode,calls_per_variant,median_without_us,median_with_us,added_median_us,p95_without_us,p95_with_us,added_p95_us
+Spring AI,sync,1000,2689.7,2169.3,-520.3,3460.8,2858.4,-602.3
+Spring AI,stream,1000,2942.3,3689.3,747.0,3898.2,4781.8,883.6
+java.net.http,sync,1000,1204.6,1233.1,28.5,1457.1,1541.9,84.9
+java.net.http,stream,1000,1411.8,2067.0,655.1,1897.6,2731.4,833.8

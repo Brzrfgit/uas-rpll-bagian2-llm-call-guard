@@ -1,0 +1,3 @@
+setup,tau1_seconds,outcome,server_attempts,elapsed_ms,c4_pass,c5_pass,c6_pass
+spring_ai_guard,8,success,1,11573.18,true,true,true
+plain_guard,8,success,1,11569.60,true,true,true

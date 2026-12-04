@@ -1,0 +1,7 @@
+client,mode,model,calls,successes,false_rejections,median_ms,p95_ms
+Spring AI native,sync,llama3.2:1b,50,50,0,77.38,89.00
+Spring AI + guard,sync,llama3.2:1b,50,50,0,73.41,78.67
+Spring AI native,stream,llama3.2:1b,50,50,0,73.94,80.04
+Spring AI + guard,stream,llama3.2:1b,50,50,0,74.32,78.50
+plain + guard,sync,llama3.2:1b,50,50,0,73.35,80.78
+plain + guard,stream,llama3.2:1b,50,50,0,72.90,75.94

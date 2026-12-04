@@ -1,0 +1,16 @@
+{
+  "timestamp": "2026-12-04T12:09:41.759916900Z",
+  "os_name": "Windows 11",
+  "os_version": "10.0",
+  "os_arch": "amd64",
+  "java_version": "27.0.1.0.3",
+  "spring_boot_version": "4.1.0",
+  "spring_ai_version": "2.0.0",
+  "ollama_model": "llama3.2:1b",
+  "available_processors": 8,
+  "loc_guard_core": 1392,
+  "loc_spring_sync_adapter": 110,
+  "loc_spring_stream_adapter": 165,
+  "loc_plain_jdk_client": 57,
+  "loc_spring_config": 158
+}

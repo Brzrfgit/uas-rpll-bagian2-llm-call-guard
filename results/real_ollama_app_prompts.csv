@@ -1,0 +1,11 @@
+app_mode,genre,prompt,status,result_count,elapsed_ms
+curated_catalog,Mystery,"A clever investigation with surprising twists",SUCCESS,1,2435.84
+curated_catalog,Science Fiction,"Space survival and lonely astronaut",NO_RESULTS,0,1334.14
+curated_catalog,Animation,"Heartwarming family adventure with music",NO_RESULTS,0,1401.11
+curated_catalog,Drama,"Inspiring story about perseverance",SUCCESS,3,3713.24
+curated_catalog,Action,"Fast-paced tactical mission",NO_RESULTS,0,1236.17
+ai_global_discovery,Animation,"son of viking be friend with a dragon",SUCCESS,3,7317.88
+ai_global_discovery,Science Fiction,"a man stuck left alone in mars",SUCCESS,1,2500.76
+ai_global_discovery,Mystery,"wealthy novelist murdered and detective investigates family",SUCCESS,1,3202.37
+ai_global_discovery,Adventure,"young wizard attends magic school",SUCCESS,3,8646.94
+ai_global_discovery,Action,"retired hitman seeks vengeance for his dog",SUCCESS,1,2275.52
